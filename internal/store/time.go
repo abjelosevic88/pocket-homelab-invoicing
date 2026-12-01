@@ -23,6 +23,7 @@ type TimeFilter struct {
 	Unbilled bool
 	From, To string
 	Limit    int
+	IDs      []int64 // only these (nil = any)
 }
 
 // ListTimeEntries lists entries.
@@ -43,6 +44,11 @@ func (s *Store) ListTimeEntries(ctx context.Context, uid int64, f TimeFilter) ([
 	if f.To != "" {
 		q += ` AND t.started_at < date(?, '+1 day')`
 		args = append(args, f.To)
+	}
+	if f.IDs != nil {
+		in, a := inIDs("t.id", f.IDs)
+		q += in
+		args = append(args, a...)
 	}
 	q += ` ORDER BY t.started_at DESC, t.id DESC`
 	if f.Limit > 0 {

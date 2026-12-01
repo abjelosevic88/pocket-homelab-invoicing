@@ -21,6 +21,19 @@ func scanClient(row interface{ Scan(...any) error }, withStats bool) (*Client, e
 
 // ListClients returns clients with aggregate stats.
 func (s *Store) ListClients(ctx context.Context, uid int64, includeArchived bool, search string) ([]Client, error) {
+	return s.listClients(ctx, uid, includeArchived, search, nil)
+}
+
+// ClientsByID returns the clients among ids (archived ones too), each as ListClients
+// gives it.
+func (s *Store) ClientsByID(ctx context.Context, uid int64, ids []int64) ([]Client, error) {
+	if len(ids) == 0 {
+		return []Client{}, nil
+	}
+	return s.listClients(ctx, uid, true, "", ids)
+}
+
+func (s *Store) listClients(ctx context.Context, uid int64, includeArchived bool, search string, ids []int64) ([]Client, error) {
 	q := `SELECT ` + clientCols + `,
 		(SELECT COUNT(1) FROM invoices i WHERE i.client_id = c.id AND i.status != 'cancelled'),
 		COALESCE((SELECT SUM(i.total - i.amount_paid) FROM invoices i WHERE i.client_id = c.id AND i.status IN ('sent','viewed','partial','overdue')), 0),
@@ -34,6 +47,11 @@ func (s *Store) ListClients(ctx context.Context, uid int64, includeArchived bool
 		q += ` AND (c.name LIKE ? OR c.email LIKE ? OR c.contact_name LIKE ?)`
 		like := "%" + search + "%"
 		args = append(args, like, like, like)
+	}
+	if ids != nil {
+		in, a := inIDs("c.id", ids)
+		q += in
+		args = append(args, a...)
 	}
 	q += ` ORDER BY c.archived, c.name COLLATE NOCASE`
 	rows, err := s.DB.QueryContext(ctx, q, args...)

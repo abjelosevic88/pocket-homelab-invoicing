@@ -46,6 +46,9 @@ func Open(path string, log *slog.Logger) (*Store, error) {
 	if err := s.migrate(); err != nil {
 		return nil, err
 	}
+	if err := s.installChanges(context.Background()); err != nil {
+		return nil, err
+	}
 	if err := s.AdoptOrphans(context.Background()); err != nil {
 		return nil, err
 	}
@@ -117,6 +120,12 @@ func (s *Store) migrateBefore(stop string) error {
 }
 
 func (s *Store) runUnsafeMigration(name, body string) error {
+	// The change feed's triggers name other tables (changes.go): with them in place,
+	// renaming a rebuilt table into place fails ("error in trigger … no such table").
+	// A rebuild only copies rows; Open puts the triggers back after the migrations.
+	if err := dropChangeTriggers(s.DB); err != nil {
+		return err
+	}
 	if _, err := s.DB.Exec(`PRAGMA foreign_keys = OFF`); err != nil {
 		return err
 	}
@@ -190,6 +199,18 @@ func notFoundIfNone(res sql.Result, err error) error {
 		return ErrNotFound
 	}
 	return nil
+}
+
+// inIDs is " AND col IN (?, …)" with its arguments; no ids matches nothing.
+func inIDs(col string, ids []int64) (string, []any) {
+	if len(ids) == 0 {
+		return ` AND 0`, nil
+	}
+	args := make([]any, len(ids))
+	for i, id := range ids {
+		args[i] = id
+	}
+	return ` AND ` + col + ` IN (` + strings.TrimSuffix(strings.Repeat("?,", len(ids)), ",") + `)`, args
 }
 
 // NullInt converts 0 to NULL.

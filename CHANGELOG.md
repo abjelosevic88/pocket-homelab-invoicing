@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.18.0] - 2026-12-01
+
+### Added
+- Only what changed: `GET /api/v1/pocket/changes` (Pocket Core change feed, `sdk/changes.go`) sends what changed in your export since the last cursor, deletions included, or everything with `?full=1`, so Pocket Insights no longer has to take the whole export every night. Kinds `client`, `invoice` (with its items, payments and attachments), `payment` and `time_entry`, each exactly as `export.json` writes it (the same code). SQLite triggers journal every change of clients, invoices, invoice lines, payments, attachments and time entries in the same transaction, including the names, totals and amounts shown elsewhere (a client renamed changes its invoices, payments and time; a payment changes its invoice's amount paid and its client's outstanding). Only your own records; the meta carry the version and the base currency, no other setting. Same link scope as the export (`move:export`), nothing else reaches it. The triggers are put back at every start after the migrations, and a migration that rebuilds a table takes them out first (a trigger naming the table would make the rebuild fail).
+
 ## [0.17.0] - 2026-11-27
 
 ### Added

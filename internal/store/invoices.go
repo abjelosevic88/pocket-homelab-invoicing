@@ -38,6 +38,7 @@ type InvoiceFilter struct {
 	To       string // issue_date <=
 	Limit    int
 	Offset   int
+	IDs      []int64 // only these (nil = any)
 }
 
 // ListInvoices returns invoices matching the filter (no items).
@@ -72,6 +73,11 @@ func (s *Store) ListInvoices(ctx context.Context, uid int64, f InvoiceFilter) ([
 	if f.To != "" {
 		where += ` AND i.issue_date <= ?`
 		args = append(args, f.To)
+	}
+	if f.IDs != nil {
+		in, a := inIDs("i.id", f.IDs)
+		where += in
+		args = append(args, a...)
 	}
 	var total int
 	if err := s.DB.QueryRowContext(ctx, `SELECT COUNT(1)`+where, args...).Scan(&total); err != nil {

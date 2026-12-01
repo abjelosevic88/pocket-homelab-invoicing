@@ -39,6 +39,7 @@ type PaymentFilter struct {
 	ClientID  int64
 	From, To  string
 	Limit     int
+	IDs       []int64 // only these (nil = any)
 }
 
 // ListPayments lists payments.
@@ -61,6 +62,11 @@ func (s *Store) ListPayments(ctx context.Context, uid int64, f PaymentFilter) ([
 	if f.To != "" {
 		q += ` AND p.date <= ?`
 		args = append(args, f.To)
+	}
+	if f.IDs != nil {
+		in, a := inIDs("p.id", f.IDs)
+		q += in
+		args = append(args, a...)
 	}
 	q += ` ORDER BY p.date DESC, p.id DESC`
 	if f.Limit > 0 {

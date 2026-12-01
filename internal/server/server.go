@@ -420,6 +420,7 @@ func (s *Server) Router() http.Handler {
 			r.Get("/pocket/widget", core.WidgetHandler(s.pocketWidget))
 
 			r.Get("/export.json", s.handleExportJSON)
+			r.Get(strings.TrimPrefix(core.ChangesPath, "/api/v1"), changeFeed.Handler(s.store.DB, s.changeReader()))
 			r.Get(strings.TrimPrefix(core.PortablePath, "/api/v1"), portable.Handler())
 
 			// Box-wide administration. Admins get no extra access to anyone's content here

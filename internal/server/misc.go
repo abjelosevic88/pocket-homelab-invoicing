@@ -161,17 +161,12 @@ func (s *Server) handleExportJSON(w http.ResponseWriter, r *http.Request) {
 	st.DocumentsToken = ""
 	st.TimeToken = ""
 	st.SignToken = ""
-	clients, _ := s.store.ListClients(ctx, uid, true, "")
-	invoices, _, _ := s.store.ListInvoices(ctx, uid, store.InvoiceFilter{})
-	full := make([]store.Invoice, 0, len(invoices))
-	for _, inv := range invoices {
-		if f, err := s.store.GetInvoice(ctx, uid, inv.ID); err == nil {
-			full = append(full, *f)
-		}
-	}
-	payments, _ := s.store.ListPayments(ctx, uid, store.PaymentFilter{})
+	// clients, invoices, payments and time entries: the same lists the change feed reads (changes.go)
+	clients, _ := s.exportClients(ctx, uid, nil)
+	full, _ := s.exportInvoices(ctx, uid, nil)
+	payments, _ := s.exportPayments(ctx, uid, nil)
 	recurring, _ := s.store.ListRecurring(ctx, uid)
-	timeEntries, _ := s.store.ListTimeEntries(ctx, uid, store.TimeFilter{})
+	timeEntries, _ := s.exportTimeEntries(ctx, uid, nil)
 	expenses, _ := s.store.ListExpenses(ctx, uid, store.ExpenseFilter{})
 	products, _ := s.store.ListProducts(ctx, uid, true)
 	taxes, _ := s.store.ListTaxRates(ctx, uid)
