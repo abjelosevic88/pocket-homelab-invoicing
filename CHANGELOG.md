@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.19.0] - 2026-12-29
+
+### Added
+- **Draft ahead on recurring profiles** (*Keep next draft ready*, on by default for non-auto-send profiles): keeps the next cycle's invoice pre-created as an editable draft dated `next_run` (one billing cycle ahead of today) so you can adjust days, discounts, notes or fiscal numbers before it is due. Never creates a second draft while one is still open, skips profiles with *Auto-send* enabled, and automatically prepares the following cycle once the current draft is sent or marked paid. Field `draft_ahead` on recurring profiles.
+
+### Migration
+- `0020_recurring_draft_ahead`: `recurring_invoices.draft_ahead`, default `1` (set to `0` on profiles with `auto_send = 1`).
+
 ## [0.18.0] - 2026-12-01
 
 ### Added

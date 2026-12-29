@@ -266,6 +266,7 @@ type RecurringInvoice struct {
 	QuantityMode   string          `json:"quantity_mode"` // fixed | working_days
 	PeriodMode     string          `json:"period_mode"`   // forward | arrears
 	DiscountOnce   bool            `json:"discount_once"` // discount applies to the next invoice only, then is cleared
+	DraftAhead     bool            `json:"draft_ahead"`   // keep the next cycle's draft pre-created one period ahead
 	CreatedAt      string          `json:"created_at"`
 	UpdatedAt      string          `json:"updated_at"`
 }

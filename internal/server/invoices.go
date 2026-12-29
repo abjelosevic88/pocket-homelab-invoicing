@@ -305,6 +305,7 @@ func (s *Server) handleUpdateInvoice(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err, "get invoice")
 		return
 	}
+	wasDraft := inv.Status == store.StatusDraft
 	var in invoiceInput
 	if err := decode(r, &in); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid json: "+err.Error())
@@ -339,6 +340,9 @@ func (s *Server) handleUpdateInvoice(w http.ResponseWriter, r *http.Request) {
 	}
 	s.store.LogActivity(ctx, uid, "invoice", inv.ID, "updated", "Invoice "+inv.Number+" updated")
 	s.hooks.Emit(uid, "invoice.updated", full)
+	if wasDraft && full.Status != store.StatusDraft {
+		s.maybeEnsureDraftAhead(ctx, uid, full.RecurringID)
+	}
 	writeJSON(w, http.StatusOK, full)
 }
 
@@ -396,6 +400,9 @@ func (s *Server) handleInvoiceStatus(w http.ResponseWriter, r *http.Request) {
 	s.store.LogActivity(ctx, uid, "invoice", inv.ID, "status", "Status changed to "+full.Status)
 	s.hooks.Emit(uid, "invoice."+full.Status, full)
 	s.docsAutoFile(full)
+	if inv.Status == store.StatusDraft && full.Status != store.StatusDraft {
+		s.maybeEnsureDraftAhead(ctx, uid, full.RecurringID)
+	}
 	writeJSON(w, http.StatusOK, full)
 }
 
@@ -751,6 +758,9 @@ func (s *Server) handleSendInvoice(w http.ResponseWriter, r *http.Request) {
 	full, _ := s.store.GetInvoice(ctx, uid, inv.ID)
 	s.hooks.Emit(uid, "invoice.sent", full)
 	s.docsAutoFile(full)
+	if inv.Status == store.StatusDraft && full != nil && full.Status != store.StatusDraft {
+		s.maybeEnsureDraftAhead(ctx, uid, full.RecurringID)
+	}
 	writeJSON(w, http.StatusOK, full)
 }
 

@@ -16,7 +16,7 @@ function RecurringForm({ initial, clients, onSaved, onClose }: { initial?: Recur
   const toast = useToast()
   const { data: taxRates } = useAsync(() => api.get<TaxRate[]>(`${V1}/tax-rates`))
   const { data: templates } = useAsync(() => api.get<InvoiceTemplate[]>(`${V1}/templates`))
-  const [r, setR] = useState<Partial<Recurring>>(initial ?? { name: '', client_id: clients[0]?.id || 0, status: 'active', frequency: 'monthly', interval: 1, start_date: today(), end_date: null, next_run: today(), max_occurrences: 0, due_days: settings?.default_due_days || 14, currency: clients[0]?.currency || settings?.base_currency, billing_mode: 'monthly', items: [{ description: 'Monthly retainer – {month}', unit: 'month', quantity: 1, unit_price: clients[0]?.default_rate || settings?.default_monthly_rate || 0, tax_rate: settings?.default_tax_rate || 0, discount: 0 }], discount_type: 'none', discount_value: 0, notes: settings?.default_notes || '', terms: (settings?.default_terms || '').replace('{due_days}', String(settings?.default_due_days || 14)), auto_send: false, template_id: null, quantity_mode: 'fixed', period_mode: 'forward', discount_once: true })
+  const [r, setR] = useState<Partial<Recurring>>(initial ?? { name: '', client_id: clients[0]?.id || 0, status: 'active', frequency: 'monthly', interval: 1, start_date: today(), end_date: null, next_run: today(), max_occurrences: 0, due_days: settings?.default_due_days || 14, currency: clients[0]?.currency || settings?.base_currency, billing_mode: 'monthly', items: [{ description: 'Monthly retainer – {month}', unit: 'month', quantity: 1, unit_price: clients[0]?.default_rate || settings?.default_monthly_rate || 0, tax_rate: settings?.default_tax_rate || 0, discount: 0 }], discount_type: 'none', discount_value: 0, notes: settings?.default_notes || '', terms: (settings?.default_terms || '').replace('{due_days}', String(settings?.default_due_days || 14)), auto_send: false, template_id: null, quantity_mode: 'fixed', period_mode: 'forward', discount_once: true, draft_ahead: true })
   const [busy, setBusy] = useState(false)
   const set = (k: keyof Recurring, v: unknown) => setR(x => ({ ...x, [k]: v }))
   const items = r.items || []
@@ -56,7 +56,8 @@ function RecurringForm({ initial, clients, onSaved, onClose }: { initial?: Recur
           </div>
           {(r.discount_type || 'none') !== 'none' && <label className="check" style={{ marginTop: 8 }}><input type="checkbox" checked={r.discount_once ?? true} onChange={e => set('discount_once', e.target.checked)} /> Next invoice only</label>}
         </Field>
-        <Field label="Auto-send" help="Email the invoice automatically when generated"><label className="check" style={{ marginTop: 8 }}><input type="checkbox" checked={!!r.auto_send} onChange={e => set('auto_send', e.target.checked)} /> Send by email on generation</label></Field>
+        <Field label="Auto-send" help="Email the invoice automatically when generated"><label className="check" style={{ marginTop: 8 }}><input type="checkbox" checked={!!r.auto_send} onChange={e => setR(x => ({ ...x, auto_send: e.target.checked, draft_ahead: e.target.checked ? false : x.draft_ahead }))} /> Send by email on generation</label></Field>
+        <Field label="Draft ahead" help={r.auto_send ? 'Unavailable while auto-send is enabled' : 'Keep the next invoice pre-created as an editable draft one cycle ahead'}><label className="check" style={{ marginTop: 8 }}><input type="checkbox" disabled={!!r.auto_send} checked={!r.auto_send && !!r.draft_ahead} onChange={e => set('draft_ahead', e.target.checked)} /> Keep next draft ready</label></Field>
       </div>
       <h3 className="mt mb">Line items <span className="muted small" style={{ fontWeight: 400 }}>— placeholders: {'{month} {year} {period}'}</span></h3>
       <div className="table-wrap"><table className="table items-table">
@@ -100,7 +101,7 @@ export default function RecurringPage() {
         {loading ? <Loading /> : !data?.length ? <Empty title="No recurring profiles">Monthly retainer? Set it up once and let the scheduler do the rest.</Empty> : <div className="table-wrap"><table className="table">
           <thead><tr><th>Name</th><th>Client</th><th>Schedule</th><th>Next run</th><th>Last run</th><th className="num">Amount</th><th>Status</th><th></th></tr></thead>
           <tbody>{data.map(r => { const t = computeTotals(r.items, r.discount_type, r.discount_value); return <tr key={r.id}>
-            <td className="bold">{r.name}{r.auto_send && <span className="badge accent" style={{ marginLeft: 8 }}>auto-send</span>}</td>
+            <td className="bold">{r.name}{r.auto_send && <span className="badge accent" style={{ marginLeft: 8 }}>auto-send</span>}{!r.auto_send && r.draft_ahead && <span className="badge" style={{ marginLeft: 8 }}>draft ahead</span>}</td>
             <td>{r.client_name}</td>
             <td>{FREQ.find(f => f[0] === r.frequency)?.[1]}{r.interval > 1 ? ` ×${r.interval}` : ''}{r.period_mode === 'arrears' && <span className="muted"> · in arrears</span>}{r.quantity_mode === 'working_days' && <span className="muted"> · working days</span>}<div className="muted small">{r.occurrences} generated{r.max_occurrences ? ` of ${r.max_occurrences}` : ''}{r.end_date ? ` · ends ${fmtDate(r.end_date)}` : ''}</div></td>
             <td>{fmtDate(r.next_run)}</td><td className="muted">{fmtDate(r.last_run)}</td>

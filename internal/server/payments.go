@@ -74,6 +74,9 @@ func (s *Server) handleCreatePayment(w http.ResponseWriter, r *http.Request) {
 		s.hooks.Emit(uid, "invoice.paid", updated)
 		s.docsAutoFile(updated)
 	}
+	if inv.Status == store.StatusDraft && updated.Status != store.StatusDraft {
+		s.maybeEnsureDraftAhead(ctx, uid, updated.RecurringID)
+	}
 	writeJSON(w, http.StatusCreated, map[string]any{"payment": p, "invoice": updated})
 }
 
